@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- ✅ 核心：移动端必备适配 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>母亲节快乐</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a1a2e;
+            font-family: "Microsoft YaHei", sans-serif;
+            touch-action: manipulation;
+        }
+
+        /* 烟花 —— 最底层 */
+        #fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: auto;
+        }
+
+        /* 雨滴 —— 中间层 */
+        #rain-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .raindrop {
+            position: absolute;
+            color: #ff8fab;
+            font-weight: bold;
+            opacity: 0.9;
+        }
+
+        /* ====================== ✅ 移动端自适应艺术文字 ====================== */
+        .art-text {
+            position: fixed;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            pointer-events: none;
+            text-align: center;
+            line-height: 1.6;
+            padding: 0 20px;
+            
+            /* 移动端自适应字体：最小24px，最大40px */
+            font-size: clamp(24px, 6vw, 40px);
+            font-weight: 700;
+            
+            /* 艺术渐变 */
+            background: linear-gradient(135deg, #ffc2d1 0%, #ff8fab 50%, #e0aaff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            
+            /* 多层柔光 */
+            text-shadow: 
+                0 0 5px rgba(255,143,171,0.5),
+                0 0 15px rgba(255,143,171,0.6),
+                0 0 30px rgba(255,119,155,0.8),
+                0 0 50px rgba(224,170,255,0.5);
+            
+            /* 由远及近循环动画 */
+            animation: zoomInLoop 6s ease-in-out infinite;
+        }
+
+        /* 动画：远 → 近 → 远 无限循环 */
+        @keyframes zoomInLoop {
+            0%  { 
+                transform: scale(0.2); opacity: 0;
+            }
+            30%  { 
+                transform: scale(1); opacity: 1;
+            }
+            70%  { 
+                transform: scale(1); opacity: 1;
+            }
+            100% { 
+                transform: scale(0.2); opacity: 0;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+    <canvas id="fireworks"></canvas>
+    <div id="rain-container"></div>
+
+    <div class="art-text">
+        母亲节快乐<br>
+        妈妈我爱你<br>
+        天天开心<br>
+        致尊敬的张聚红女士
+    </div>
+
+    <script>
+        // ====================== 雨滴：中心扩散 + 不消失 ======================
+        const rainContainer = document.getElementById('rain-container');
+        const texts = ["I love you", "I LOVE YOU"];
+        const colors = ["#ff8fab", "#ff9ebb", "#ff7096", "#ffb3c1", "#ffc2d1"];
+        let drops = [];
+        let centerX = window.innerWidth / 2;
+        let centerY = window.innerHeight / 2;
+
+        function updateCenter() {
+            centerX = window.innerWidth / 2;
+            centerY = window.innerHeight / 2;
+        }
+        updateCenter();
+        window.addEventListener('resize', updateCenter);
+        window.addEventListener('orientationchange', () => setTimeout(updateCenter, 300));
+
+        function createRaindrop() {
+            const el = document.createElement('div');
+            el.className = 'raindrop';
+            el.textContent = texts[Math.floor(Math.random() * texts.length)];
+            el.style.color = colors[Math.floor(Math.random() * colors.length)];
+            el.style.fontSize = (Math.random() * 14 + 12) + 'px';
+            el.style.left = centerX + 'px';
+            el.style.top = centerY + 'px';
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 1.5 + 0.5;
+            rainContainer.appendChild(el);
+            drops.push({ el, x: centerX, y: centerY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+        }
+
+        function updateRain() {
+            for (let d of drops) { d.x += d.vx; d.y += d.vy; d.el.style.left = d.x + 'px'; d.el.style.top = d.y + 'px'; }
+            requestAnimationFrame(updateRain);
+        }
+
+        for (let i = 0; i < 60; i++) createRaindrop();
+        setInterval(createRaindrop, 1000);
+        updateRain();
+
+        // ====================== 烟花：背景层不遮挡 ======================
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 300));
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y;
+                this.speed = Math.random() * 3 + 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.gravity = 0.03;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.alpha = 0.7; this.decay = 0.008; this.color = color;
+            }
+            update() { this.vy += this.gravity; this.x += this.vx; this.y += this.vy; this.alpha -= this.decay; }
+            draw() { ctx.save(); ctx.globalAlpha = this.alpha; ctx.beginPath(); ctx.arc(this.x, this.y, 1.5, 0, Math.PI * 2); ctx.fillStyle = this.color; ctx.fill(); ctx.restore(); }
+        }
+
+        let particles = [];
+        const fireColors = ["#ff5e88", "#ff8fab", "#ffb3c1", "#ffd6e0", "#ff9a8b", "#ff69b4"];
+
+        // 支持 鼠标 + 移动端触摸
+        function launchFireworks(e) {
+            const x = e.clientX || e.touches?.[0]?.clientX;
+            const y = e.clientY || e.touches?.[0]?.clientY;
+            if(!x || !y) return;
+            for (let i = 0; i < 60; i++) particles.push(new Particle(x, y, fireColors[Math.floor(Math.random() * fireColors.length)]));
+        }
+
+        canvas.addEventListener('click', launchFireworks);
+        canvas.addEventListener('touchstart', launchFireworks);
+
+        function animateFireworks() {
+            requestAnimationFrame(animateFireworks);
+            ctx.fillStyle = 'rgba(26, 26, 46, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.update(); p.draw(); if (p.alpha <= 0) particles.splice(i, 1); }
+        }
+        animateFireworks();
+    </script>
+</body>
+</html>
